@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: upload_cv_postgres
+    environment:
+      POSTGRES_DB: upload_cv
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+
+  minio:
+    image: minio/minio:latest
+    container_name: upload_cv_minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ":9001"
+    
+  backend:
+    build:
+      context: ./backend
+    container_name: upload_cv_backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/upload_cv
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET_NAME: upload-cv
+      MINIO_SECURE: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - minio
